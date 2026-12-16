@@ -4,11 +4,13 @@ import com.polarbookshop.catalogservice.domain.Book;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("integration")
 class CatalogServiceApplicationTests {
 
 	@Autowired
@@ -16,7 +18,7 @@ class CatalogServiceApplicationTests {
 
 	@Test
 	void whenPostRequestThenBookCreated() {
-		var expected = new Book("1231231231", "Title", "Author", 9.90);
+		var expected = Book.of("1231231231", "Title", "Author", 9.90, "Polarsophia");
 
 		webTestClient
 				.post().uri("/books")
@@ -25,7 +27,9 @@ class CatalogServiceApplicationTests {
 				.expectStatus().isCreated()
 				.expectBody(Book.class).value(actual -> {
 					assertThat(actual).isNotNull();
+					assertThat(actual.id()).isNotNull();
 					assertThat(actual.isbn()).isEqualTo(expected.isbn());
+					assertThat(actual.publisher()).isEqualTo(expected.publisher());
 				});
 	}
 }

@@ -1,7 +1,3 @@
-spring:
-  application:
-    name: catalog-service
-
 server:
   port: 9001
   tomcat:
@@ -10,6 +6,17 @@ server:
     threads:
       max: 50
       min-spare: 5
+
+spring:
+  application:
+    name: catalog-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/polardb_catalog
+    username: user
+    password: password
+    hikari:
+      connection-timeout: 2000
+      maximum-pool-size: 5
 
 polar:
   greeting: Welcome to the local book catalog!
