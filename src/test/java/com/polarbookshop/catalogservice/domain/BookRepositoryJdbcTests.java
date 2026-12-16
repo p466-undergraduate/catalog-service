@@ -11,6 +11,7 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -147,8 +148,28 @@ class BookRepositoryJdbcTests {
                 .isInstanceOf(OptimisticLockingFailureException.class);
     }
 
+    @Test
+    void whenCreateBookNotAuthenticatedThenNoAuditMetadata() {
+        var created = bookRepository.save(
+                Book.of("1232343456", "Title", "Author", 12.90, "Polarsophia"));
+
+        assertThat(created.createdBy()).isNull();
+        assertThat(created.lastModifiedBy()).isNull();
+    }
+
+    @Test
+    @WithMockUser("john") // runs in an authenticated context
+    void whenCreateBookAuthenticatedThenAuditMetadata() {
+        var created = bookRepository.save(
+                Book.of("1232343457", "Title", "Author", 12.90, "Polarsophia"));
+
+        assertThat(created.createdBy()).isEqualTo("john");
+        assertThat(created.lastModifiedBy()).isEqualTo("john");
+    }
+
     private static Book withPrice(Book book, Double price) {
         return new Book(book.id(), book.isbn(), book.title(), book.author(), price,
-                book.publisher(), book.createdDate(), book.lastModifiedDate(), book.version());
+                book.publisher(), book.createdDate(), book.lastModifiedDate(),
+                book.createdBy(), book.lastModifiedBy(), book.version());
     }
 }

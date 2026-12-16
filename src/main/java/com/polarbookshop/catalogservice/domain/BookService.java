@@ -48,6 +48,8 @@ public class BookService {
                             book.publisher(),
                             existing.createdDate(),      // keep original creation date
                             existing.lastModifiedDate(), // refreshed by Spring Data on save
+                            existing.createdBy(),        // keep original author
+                            existing.lastModifiedBy(),   // refreshed by Spring Data on save
                             existing.version());         // checked and incremented on save
                     return bookRepository.save(updated);
                 })

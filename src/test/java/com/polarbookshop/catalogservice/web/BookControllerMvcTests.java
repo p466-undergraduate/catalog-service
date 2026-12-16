@@ -2,6 +2,7 @@ package com.polarbookshop.catalogservice.web;
 
 import java.util.List;
 
+import com.polarbookshop.catalogservice.config.SecurityConfig;
 import com.polarbookshop.catalogservice.domain.Book;
 import com.polarbookshop.catalogservice.domain.BookAlreadyExistsException;
 import com.polarbookshop.catalogservice.domain.BookNotFoundException;
@@ -9,20 +10,27 @@ import com.polarbookshop.catalogservice.domain.BookService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(BookController.class)
+@Import(SecurityConfig.class)
 class BookControllerMvcTests {
 
     @Autowired
@@ -30,6 +38,9 @@ class BookControllerMvcTests {
 
     @MockitoBean
     private BookService bookService;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder; // so that no Keycloak is needed
 
     @Test
     void whenGetBookNotExistingThenShouldReturn404() throws Exception {
@@ -50,6 +61,7 @@ class BookControllerMvcTests {
                 .willThrow(new BookAlreadyExistsException(isbn));
 
         mockMvc.perform(post("/books")
+                        .with(tokenWithRole("employee"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -65,6 +77,7 @@ class BookControllerMvcTests {
     @Test
     void whenPostInvalidBookThenShouldReturn400() throws Exception {
         mockMvc.perform(post("/books")
+                        .with(tokenWithRole("employee"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -94,5 +107,27 @@ class BookControllerMvcTests {
                 .andExpect(jsonPath("$[0].author").value("Lyra Silverstar"));
 
         then(bookService).should(never()).viewBookList();
+    }
+
+    @Test
+    void whenDeleteBookWithEmployeeRoleThen204() throws Exception {
+        mockMvc.perform(delete("/books/7373731394").with(tokenWithRole("employee")))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void whenDeleteBookWithCustomerRoleThen403() throws Exception {
+        mockMvc.perform(delete("/books/7373731394").with(tokenWithRole("customer")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void whenDeleteBookNotAuthenticatedThen401() throws Exception {
+        mockMvc.perform(delete("/books/7373731394"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private static RequestPostProcessor tokenWithRole(String role) {
+        return jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
 }
