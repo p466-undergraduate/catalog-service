@@ -47,7 +47,7 @@ tasks.named('jar') { enabled = false }
 
 bootBuildImage {
 	imageName = "${project.name}"
-	environment = ["BP_JVM_VERSION": "21"]
+	environment = ["BP_JVM_VERSION": "21", "BP_SPRING_CLOUD_BINDINGS_DISABLED": "true"]
 }
 
 tasks.named('test') {
