@@ -1,6 +1,6 @@
 plugins {
 	id 'java'
-	id 'org.springframework.boot' version '3.5.6'
+	id 'org.springframework.boot' version '3.5.16' // 3.5.8+ is needed to build images with Docker 29
 	id 'io.spring.dependency-management' version '1.1.7'
 }
 
@@ -36,6 +36,14 @@ dependencies {
 
 bootRun {
 	systemProperty 'spring.profiles.active', 'testdata'
+}
+
+// Only the executable JAR is built, so build/libs holds exactly one file.
+tasks.named('jar') { enabled = false }
+
+bootBuildImage {
+	imageName = "${project.name}"
+	environment = ["BP_JVM_VERSION": "21"]
 }
 
 tasks.named('test') {
