@@ -17,8 +17,11 @@ public class BookController {
     }
 
     @GetMapping
-    public Iterable<Book> get() {
-        return bookService.viewBookList();
+    public Iterable<Book> get(@RequestParam(required = false) String author) {
+        if (author == null) {
+            return bookService.viewBookList();
+        }
+        return bookService.viewBooksByAuthor(author);
     }
 
     @GetMapping("{isbn}")

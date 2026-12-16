@@ -1,5 +1,7 @@
 package com.polarbookshop.catalogservice.web;
 
+import java.util.List;
+
 import com.polarbookshop.catalogservice.domain.Book;
 import com.polarbookshop.catalogservice.domain.BookAlreadyExistsException;
 import com.polarbookshop.catalogservice.domain.BookNotFoundException;
@@ -78,5 +80,19 @@ class BookControllerMvcTests {
 
         // Validation fails before the controller runs, so the service is never called.
         then(bookService).should(never()).addBookToCatalog(any(Book.class));
+    }
+
+    @Test
+    void whenGetBooksByAuthorThenOnlyThatAuthorsBooksAreReturned() throws Exception {
+        given(bookService.viewBooksByAuthor("Lyra Silverstar"))
+                .willReturn(List.of(
+                        Book.of("1234567891", "Northern Lights", "Lyra Silverstar", 9.90, "Polarsophia")));
+
+        mockMvc.perform(get("/books").param("author", "Lyra Silverstar"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].author").value("Lyra Silverstar"));
+
+        then(bookService).should(never()).viewBookList();
     }
 }
