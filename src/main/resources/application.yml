@@ -12,7 +12,7 @@ spring:
   application:
     name: catalog-service
   lifecycle:
-    timeout-per-shutdown-phase: 15s   # below Kubernetes' 30 s grace period
+    timeout-per-shutdown-phase: 15s
   datasource:
     url: jdbc:postgresql://localhost:5432/polardb_catalog
     username: user
@@ -24,7 +24,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://polar-keycloak:8080/realms/PolarBookshop
+          issuer-uri:
 
 management:
   endpoints:
@@ -34,7 +34,10 @@ management:
   endpoint:
     health:
       probes:
-        enabled: true   # /actuator/health/liveness and /readiness
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
 
 polar:
   greeting: Welcome to the local book catalog!
