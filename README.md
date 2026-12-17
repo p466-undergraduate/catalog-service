@@ -32,3 +32,24 @@ GET /books still returns every book.
 
 
 http :9001/books author=="Lyra Silverstar"
+
+
+Practicum 3:
+E3: Making auditing mandatory
+
+The goal is for created_by and last_modified_by to never be empty. This takes two releases.
+
+Release 1 (V4): Books with no user get 'unknown'. The app also writes 'unknown' when nobody is
+logged in, so it stops saving empty values. The columns can still be empty for now.
+
+Release 2 (V5): This goes out only after every running copy of the app is on Release 1. It fills in
+anything that was missed, then adds the NOT NULL rule.
+
+Both, during a rolling upgrade, old and new copies of the app run at the same
+time and share one database. The old copies don't fill in these columns. If the "NOT NULL" rule were
+already there, every book they tried to add would fail. With two releases, the rule is only added
+once every copy follows it.
+
+The test from Step 16.2 expected null for a book saved without a login. It now expects 'unknown'.
+
+
