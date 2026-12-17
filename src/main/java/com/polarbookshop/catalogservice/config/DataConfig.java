@@ -20,6 +20,7 @@ public class DataConfig {
         return () -> Optional.ofNullable(SecurityContextHolder.getContext())
                 .map(SecurityContext::getAuthentication)
                 .filter(Authentication::isAuthenticated)
-                .map(Authentication::getName); // the token's subject
+                .map(Authentication::getName) // the token's subject
+                .or(() -> Optional.of("unknown")); // Exercise E3: never write null
     }
 }
